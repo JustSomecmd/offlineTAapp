@@ -353,7 +353,8 @@ tap("Opnieuw proberen")
 wait("Bread & Butter")
 
 # Installed again: everything is back once it's turned on
-shell(f"pm clear {APP}")
+adb("uninstall", APP)
+install("release")
 shell(f"am start -n {APP}/.MainActivity")
 tap("Map kiezen", exact=True)
 time.sleep(3)
