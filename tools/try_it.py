@@ -105,6 +105,7 @@ shell("settings put global hide_error_dialogs 1")
 
 # Everything a first-time user does
 install("release")
+shell("mkdir -p /sdcard/Movies")
 adb("push", os.path.join(EXPORT, "TubeArchivist export"), "/sdcard/Movies/")
 shell(f"am start -n {APP}/.MainActivity")
 wait("Waar staan je video")
