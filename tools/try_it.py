@@ -300,6 +300,11 @@ shell("cmd uimode night yes")
 time.sleep(2)
 wait("Verder kijken")
 shot("home-dark")
+with open(f"{SHOTS}/{count:02d}-home-dark.png", "rb") as file:
+    pixel = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-vf", "crop=1:1:20:300", "-f",
+                            "rawvideo", "-pix_fmt", "gray", "-"], input=file.read(), capture_output=True)
+if pixel.stdout[0] > 80:
+    sys.exit("It isn't dark")
 shell("cmd uimode night no")
 
 # On a TV: a pretend one on the emulator itself, run by the test app

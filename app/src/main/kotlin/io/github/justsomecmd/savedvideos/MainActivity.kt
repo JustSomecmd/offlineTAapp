@@ -18,8 +18,15 @@ class MainActivity : ComponentActivity() {
 
     /** What Android itself says in the app, such as for the text field, is in Dutch too. */
     override fun attachBaseContext(base: Context) {
-        val dutch = Configuration(base.resources.configuration).apply { setLocale(Dutch) }
-        super.attachBaseContext(base.createConfigurationContext(dutch))
+        super.attachBaseContext(base)
+        // Only the language: text size, dark mode and the rest go on following the phone, for which
+        // the text size has to be unset
+        applyOverrideConfiguration(
+            Configuration().apply {
+                fontScale = 0f
+                setLocale(Dutch)
+            }
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
