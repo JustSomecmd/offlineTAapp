@@ -83,6 +83,9 @@ class Playback(
     private var loadingOnTv: Job? = null
     private var savedAt = 0L
 
+    /** It was marked by hand as it played, which how far it is shouldn't undo. */
+    private var settled = false
+
     /** Where it will start on the TV, until the TV has been told of it. */
     private var forTv: Long? = null
     private var failed = false
@@ -154,6 +157,7 @@ class Playback(
     private fun start(positionMs: Long) {
         val video = video ?: return
         failed = false
+        settled = false
         savedAt = System.currentTimeMillis()
         val tv = tv
         if (tv != null) playOnTv(tv, video, positionMs) else playHere(video, positionMs, true)
@@ -217,6 +221,7 @@ class Playback(
     }
 
     fun seek(positionMs: Long) {
+        settled = false
         val end = _status.value.durationMs
         val to = positionMs.coerceIn(0L, if (end > 0) end else Long.MAX_VALUE)
         val tv = tv
@@ -227,6 +232,15 @@ class Playback(
     }
 
     fun skip(byMs: Long) = seek(_status.value.positionMs + byMs)
+
+    /** Marks any video as watched or not, also the one that's playing. */
+    fun mark(video: Video, watched: Boolean) {
+        history.mark(video, watched)
+        if (video.id == this.video?.id) {
+            val status = _status.value
+            settled = watched || status.ended || status.positionMs >= status.durationMs * 95 / 100
+        }
+    }
 
     /** Leaves the video. On a TV it plays on. */
     fun leave() {
@@ -275,7 +289,7 @@ class Playback(
         val video = video ?: return
         val status = _status.value
         savedAt = System.currentTimeMillis()
-        if (status.failed || status.waiting) return
+        if (settled || status.failed || status.waiting) return
         val kept = history.all.value.firstOrNull()
         if (kept?.video?.id == video.id && kept.positionMs == status.positionMs) return
         history.save(video, status.positionMs, status.durationMs, playlist)

@@ -15,6 +15,9 @@
     <string name="try_again">Opnieuw proberen</string>
     <string name="settings">Instellingen</string>
     <string name="settings_folder">De video’s komen uit de map die je hebt gekozen. Staan ze nu ergens anders? Kies dan die map.</string>
+    <string name="settings_sharing">Ook in de map opslaan</string>
+    <string name="settings_sharing_text">Je afspeellijsten, wat je hebt bekeken en waar je was gebleven komen dan ook bij de video’s te staan. Zo kunnen andere apps ze lezen.</string>
+    <string name="settings_sharing_failed">Opslaan in de map is niet gelukt. Op deze telefoon is wel alles bewaard.</string>
     <string name="close">Sluiten</string>
 
     <!-- Browsing -->
@@ -75,6 +78,10 @@
     <string name="subtitles_off">Uit</string>
     <string name="watch_again">Opnieuw kijken</string>
     <string name="next_video">Volgende video</string>
+    <string name="watched">Bekeken</string>
+    <string name="mark_watched">Als bekeken markeren</string>
+    <string name="mark_unwatched">Als niet bekeken markeren</string>
+    <string name="options">Opties</string>
     <string name="up_next">Hierna</string>
     <string name="uploaded">Geüpload op %1$s</string>
     <string name="more">Meer tonen</string>

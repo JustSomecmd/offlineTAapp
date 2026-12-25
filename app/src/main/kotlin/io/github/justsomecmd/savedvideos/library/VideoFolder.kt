@@ -38,6 +38,45 @@ class VideoFolder private constructor(
             null
         }
 
+    /** What a small file says, or null when it isn't there. */
+    fun readText(path: String): String? =
+        try {
+            open(path).use { it.readBytes().decodeToString() }
+        } catch (_: IOException) {
+            null
+        }
+
+    /**
+     * Writes the file [name] in the export's own folder. It's written next to the one that's there
+     * first, so a drive taken out halfway leaves that one whole.
+     */
+    fun writeText(name: String, text: String) {
+        val resolver = context.contentResolver
+        val part = "$name.part"
+        try {
+            val new =
+                if (exists(part)) uri(part)
+                else
+                    DocumentsContract.createDocument(
+                        resolver,
+                        DocumentsContract.buildDocumentUriUsingTree(tree, rootId),
+                        "application/octet-stream",
+                        part,
+                    ) ?: throw IOException("$part can't be made")
+            (resolver.openOutputStream(new, "wt") ?: throw IOException("$part can't be opened"))
+                .use { it.write(text.toByteArray()) }
+            if (exists(name)) DocumentsContract.deleteDocument(resolver, uri(name))
+            DocumentsContract.renameDocument(resolver, new, name)
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            // Whatever the storage says when it's gone, or can't be written to
+            throw IOException(e)
+        }
+    }
+
+    private fun exists(path: String): Boolean = openOrNull(path)?.use { true } ?: false
+
     /** The names of the folders in the folder [path]. */
     fun folders(path: String): List<String> =
         folderIds(context, tree, childId(rootId, path)).map { it.second }

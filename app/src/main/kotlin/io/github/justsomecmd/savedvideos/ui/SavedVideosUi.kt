@@ -51,6 +51,7 @@ import io.github.justsomecmd.savedvideos.library.LibraryState
 import io.github.justsomecmd.savedvideos.library.MyPlaylists
 import io.github.justsomecmd.savedvideos.library.Playlist
 import io.github.justsomecmd.savedvideos.library.PlaylistKey
+import io.github.justsomecmd.savedvideos.library.Sharing
 import io.github.justsomecmd.savedvideos.library.Video
 import io.github.justsomecmd.savedvideos.library.WatchHistory
 import io.github.justsomecmd.savedvideos.library.Watched
@@ -80,6 +81,7 @@ fun SavedVideosUi(
     library: Library,
     history: WatchHistory,
     playlists: MyPlaylists,
+    sharing: Sharing,
     playback: Playback,
     tvs: Tvs,
 ) {
@@ -89,6 +91,17 @@ fun SavedVideosUi(
             tree?.let(library::choose)
         }
     val pick = { picker.launch(null) }
+    // Android only lets the app write in a folder that was picked since it asks for that
+    val pickToShare =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null) {
+                library.choose(tree)
+                sharing.turn(true)
+            }
+        }
+    val share: (Boolean) -> Unit = { on ->
+        if (on && !library.canWrite()) pickToShare.launch(library.folder?.tree) else sharing.turn(on)
+    }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         when (val now = state) {
@@ -120,7 +133,7 @@ fun SavedVideosUi(
                     onOther = pick,
                 )
             is LibraryState.Ready -> 
-                Pages(now, library, history, playlists, playback, tvs, pick)
+                Pages(now, library, history, playlists, sharing, playback, tvs, share, pick)
         }
     }
 }
@@ -131,8 +144,10 @@ private fun Pages(
     library: Library,
     history: WatchHistory,
     playlists: MyPlaylists,
+    sharing: Sharing,
     playback: Playback,
     tvs: Tvs,
+    onShare: (Boolean) -> Unit,
     onPickFolder: () -> Unit,
 ) {
     val pages = remember { mutableStateListOf<Page>(Page.Home) }
@@ -158,6 +173,8 @@ private fun Pages(
             saved.map { list -> list.copy(videos = list.videos.filter { it.channelId in here }) }
         }
     var saving by remember { mutableStateOf<Video?>(null) }
+    var held by remember { mutableStateOf<Video?>(null) }
+    var settings by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val goOn: (Watched) -> Unit = { watched ->
@@ -180,7 +197,10 @@ private fun Pages(
     }
     BackHandler(enabled = pages.size > 1, onBack = back)
 
-    CompositionLocalProvider(LocalSave provides { saving = it }) {
+    CompositionLocalProvider(
+        LocalSave provides { saving = it },
+        LocalHold provides { held = it },
+    ) {
         Column {
             Box(modifier = Modifier.weight(1f)) {
                 kept.SaveableStateProvider(pages.size - 1) {
@@ -197,7 +217,7 @@ private fun Pages(
                                 onPlaylist = { pages += Page.OfMine(it.id) },
                                 onNewPlaylist = { naming = true },
                                 onSearch = { pages += Page.Search(null) },
-                                onPickFolder = onPickFolder,
+                                onSettings = { settings = true },
                             )
                         is Page.OfChannel -> {
                             val channel = state.channels.firstOrNull { it.id == page.channelId }
@@ -258,7 +278,35 @@ private fun Pages(
         }
     }
 
-    saving?.let { SaveSheet(it, mine, playlists, onDone = { saving = null }) }
+    (held ?: saving)?.let { video ->
+        val watched = watchedById(history)[video.id]?.seen == true
+        val onWatched: (Boolean) -> Unit = { playback.mark(video, it) }
+        SaveSheet(
+            video = video,
+            playlists = mine,
+            mine = playlists,
+            watched = watched,
+            onWatched = onWatched.takeIf { held != null },
+            onDone = {
+                saving = null
+                held = null
+            },
+        )
+    }
+    if (settings) {
+        val on by sharing.on.collectAsStateWithLifecycle()
+        val failed by sharing.failed.collectAsStateWithLifecycle()
+        SettingsDialog(
+            sharing = on,
+            sharingFailed = failed,
+            onSharing = onShare,
+            onPickFolder = {
+                settings = false
+                onPickFolder()
+            },
+            onDone = { settings = false },
+        )
+    }
     if (naming) {
         NameDialog(
             title = stringResource(R.string.new_playlist),

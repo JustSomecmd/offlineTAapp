@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -105,15 +104,14 @@ fun HomePage(
     onPlaylist: (MyPlaylist) -> Unit,
     onNewPlaylist: () -> Unit,
     onSearch: () -> Unit,
-    onPickFolder: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val watched by history.all.collectAsStateWithLifecycle()
     val here = remember(channels) { channels.map { it.id }.toSet() }
     val started =
         remember(watched, here) {
-            watched.filter { !it.finished && it.video.channelId in here }.take(20)
+            watched.filter { it.underway && it.video.channelId in here }.take(20)
         }
-    var settings by remember { mutableStateOf(false) }
 
     PageGrid(modifier = Modifier.statusBarsPadding()) {
         wide("title") {
@@ -129,7 +127,7 @@ fun HomePage(
                 IconButton(onClick = onSearch) {
                     Glyph(R.drawable.ic_search, stringResource(R.string.search))
                 }
-                IconButton(onClick = { settings = true }) {
+                IconButton(onClick = onSettings) {
                     Glyph(R.drawable.ic_settings, stringResource(R.string.settings))
                 }
             }
@@ -176,34 +174,6 @@ fun HomePage(
         items(channels, key = { it.id }) { channel ->
             ChannelCard(library, channel, onClick = { onChannel(channel) })
         }
-    }
-
-    if (settings) {
-        AlertDialog(
-            onDismissRequest = { settings = false },
-            title = { Text(stringResource(R.string.settings)) },
-            text = {
-                Text(
-                    text = stringResource(R.string.settings_folder),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        settings = false
-                        onPickFolder()
-                    }
-                ) {
-                    Text(stringResource(R.string.pick_another))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { settings = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-        )
     }
 }
 

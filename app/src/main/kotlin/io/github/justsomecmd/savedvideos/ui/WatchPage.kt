@@ -578,6 +578,19 @@ private fun About(
                     Glyph(R.drawable.ic_list_plus, null, Modifier.padding(end = 12.dp))
                     Text(stringResource(R.string.save_to_playlist))
                 }
+                Spacer(Modifier.height(10.dp))
+                val seen = watched[video.id]?.seen == true
+                OutlinedButton(
+                    onClick = { playback.mark(video, !seen) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Glyph(
+                        if (seen) R.drawable.ic_eye_off else R.drawable.ic_eye,
+                        null,
+                        Modifier.padding(end = 12.dp),
+                    )
+                    Text(stringResource(if (seen) R.string.mark_unwatched else R.string.mark_watched))
+                }
                 description?.let { text ->
                     Column(
                         modifier =
