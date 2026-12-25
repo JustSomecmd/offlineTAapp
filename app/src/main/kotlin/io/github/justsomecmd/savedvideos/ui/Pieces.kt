@@ -3,8 +3,10 @@ package io.github.justsomecmd.savedvideos.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,7 +79,31 @@ fun VideoPicture(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
-        if (watched != null) {
+        if (watched?.seen == true) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.78f))
+                        .padding(start = 5.dp, end = 7.dp, top = 2.dp, bottom = 2.dp),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.watched),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                )
+            }
+        }
+        if (watched?.underway == true) {
             Box(
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
@@ -85,7 +111,7 @@ fun VideoPicture(
                     .background(Color.Black.copy(alpha = 0.5f))
             ) {
                 Box(
-                    Modifier.fillMaxWidth(if (watched.finished) 1f else watched.fraction)
+                    Modifier.fillMaxWidth(watched.fraction)
                         .fillMaxHeight()
                         .background(ProgressRed)
                 )
@@ -97,17 +123,20 @@ fun VideoPicture(
 /** Opens the dialog to put a video in playlists. */
 val LocalSave = staticCompositionLocalOf<(Video) -> Unit> { {} }
 
-/** A tap opens the video, and holding it offers to put it in a playlist. */
+/** Opens the one with everything there is to do with a video. */
+val LocalHold = staticCompositionLocalOf<(Video) -> Unit> { {} }
+
+/** A tap opens the video, and holding it offers what else there is to do with it. */
 @Composable
 fun Modifier.opens(video: Video, onClick: () -> Unit): Modifier {
-    val save = LocalSave.current
+    val hold = LocalHold.current
     val haptic = LocalHapticFeedback.current
     return combinedClickable(
         onClick = onClick,
-        onLongClickLabel = stringResource(R.string.save_to_playlist),
+        onLongClickLabel = stringResource(R.string.options),
         onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            save(video)
+            hold(video)
         },
     )
 }

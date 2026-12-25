@@ -38,7 +38,10 @@ class Library(private val context: Context, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow<LibraryState>(LibraryState.Loading)
     val state = _state.asStateFlow()
 
-    @Volatile private var folder: VideoFolder? = null
+    @Volatile
+    var folder: VideoFolder? = null
+        private set
+
     private var loading: Job? = null
     private val videos = ConcurrentHashMap<String, List<Video>>()
     private val reading = Mutex()
@@ -49,16 +52,29 @@ class Library(private val context: Context, private val scope: CoroutineScope) {
 
     /** Uses the folder [tree] from Android's picker from now on. */
     fun choose(tree: Uri) {
+        val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val resolver = context.contentResolver
         try {
-            context.contentResolver.takePersistableUriPermission(
+            resolver.takePersistableUriPermission(
                 tree,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                read or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
-        } catch (e: SecurityException) {
-            Log.w(TAG, "The folder can't be kept for next time", e)
+        } catch (_: SecurityException) {
+            // Playing them only takes reading
+            try {
+                resolver.takePersistableUriPermission(tree, read)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "The folder can't be kept for next time", e)
+            }
         }
         load(tree, picked = true)
     }
+
+    /** Whether Android lets the app write in the folder. It does once the folder was picked for it. */
+    fun canWrite(): Boolean =
+        context.contentResolver.persistedUriPermissions.any {
+            it.uri == folder?.tree && it.isWritePermission
+        }
 
     fun reload() {
         val tree = prefs.getString(KEY_TREE, null)

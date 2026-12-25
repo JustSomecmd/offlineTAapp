@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Goes through the app on a connected emulator, and stops at the first thing that isn't there."""
 import base64
+import json
 import os
 import re
 import subprocess
@@ -69,6 +70,11 @@ def tap_channel(name):
     time.sleep(1.2)
 
 
+def scroll(down=True):
+    shell("input swipe 540 1700 540 700 400" if down else "input swipe 540 900 540 1900 400")
+    time.sleep(1.2)
+
+
 def back():
     shell("input keyevent BACK")
     time.sleep(1.2)
@@ -104,6 +110,7 @@ shell("settings put global hide_error_dialogs 1")
 
 # Everything a first-time user does
 install("release")
+shell("mkdir -p /sdcard/Movies")
 adb("push", os.path.join(EXPORT, "TubeArchivist export"), "/sdcard/Movies/")
 shell(f"am start -n {APP}/.MainActivity")
 wait("Waar staan je video")
@@ -192,6 +199,74 @@ back()
 wait("Mijn afspeellijsten")
 time.sleep(1)
 shot("home-playlists")
+
+# Kept in the export's folder too, for other apps
+FILE = "/sdcard/Movies/TubeArchivist export/userdata.json"
+
+
+def shared(what, seconds=15):
+    """Waits until the file is how [what] wants it."""
+    end = time.time() + seconds
+    while True:
+        text = shell(f"cat '{FILE}'")
+        try:
+            data = json.loads(text)
+            if what(data):
+                return
+        except ValueError:
+            pass
+        if time.time() > end:
+            shot("missing")
+            print(shell("ls -la '/sdcard/Movies/TubeArchivist export'"))
+            print(adb("logcat", "-d", "-t", "400"))
+            sys.exit(f"The file isn't what it should be: {text}")
+        time.sleep(1)
+
+
+def seen(data):
+    return {video["youtube_id"] for video in data["videos"] if video["watched"]}
+
+
+def hold(words):
+    x, y = wait(words)
+    shell(f"input swipe {x} {y} {x} {y} 900")
+    time.sleep(1.2)
+
+
+tap("Instellingen")
+shot("settings")
+tap("Ook in de map opslaan")
+shared(lambda data: [p["playlist_name"] for p in data["playlists"]] == ["Baking day", "Later kijken"]
+       and len(data["playlists"][0]["playlist_entries"]) == 2 and data["videos"])
+shot("settings-on")
+print(shell(f"cat '{FILE}'"))
+tap("Sluiten", exact=True)
+
+# Watched or not, by holding a video and on its page
+scroll()
+tap_channel("The Quiet Garden")
+hold("Planting tomatoes")
+before = json.loads(shell(f"cat '{FILE}'"))
+tap("Bekeken", exact=True)
+shot("hold")
+tap("Klaar", exact=True)
+wait("Bekeken", exact=True)
+shot("watched")
+shared(lambda data: len(seen(data)) == len(seen(before)) + 1)
+tap("Planting tomatoes")
+tap("Als niet bekeken markeren")
+wait("Als bekeken markeren")
+shared(lambda data: seen(data) == seen(before))
+tap("Als bekeken markeren")
+wait("Als niet bekeken markeren")
+# It plays on, which shouldn't undo it
+time.sleep(8)
+shot("watched-page")
+back()
+wait("Bekeken", exact=True)
+back()
+scroll(down=False)
+wait("Mijn afspeellijsten")
 tap("Baking day")
 wait("Shuffle")
 shot("playlist")
@@ -225,6 +300,11 @@ shell("cmd uimode night yes")
 time.sleep(2)
 wait("Verder kijken")
 shot("home-dark")
+with open(f"{SHOTS}/{count:02d}-home-dark.png", "rb") as file:
+    pixel = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-vf", "crop=1:1:20:300", "-f",
+                            "rawvideo", "-pix_fmt", "gray", "-"], input=file.read(), capture_output=True)
+if pixel.stdout[0] > 80:
+    sys.exit("It isn't dark")
 shell("cmd uimode night no")
 
 # On a TV: a pretend one on the emulator itself, run by the test app
@@ -276,6 +356,35 @@ shot("gone")
 shell("mv /sdcard/Movies/away '/sdcard/Movies/TubeArchivist export'")
 tap("Opnieuw proberen")
 wait("Bread & Butter")
+
+# Installed again: everything is back once it's turned on
+adb("uninstall", APP)
+install("release")
+shell(f"am start -n {APP}/.MainActivity")
+tap("Map kiezen", exact=True)
+time.sleep(3)
+if not find("Use this folder"):
+    tap("Movies", exact=True)
+    tap("TubeArchivist export")
+tap("Use this folder")
+tap("Allow", exact=True)
+wait("The Quiet Garden")
+if find("Baking day"):
+    sys.exit("It wasn't gone")
+tap("Instellingen")
+tap("Ook in de map opslaan")
+time.sleep(4)
+tap("Sluiten", exact=True)
+wait("Baking day")
+wait("Verder kijken")
+shot("back-again")
+scroll()
+tap_channel("The Quiet Garden")
+wait("Bekeken", exact=True)
+shared(lambda data: [p["playlist_name"] for p in data["playlists"]][0] == "Baking day" and seen(data))
+files = shell("ls '/sdcard/Movies/TubeArchivist export'").split()
+if any(".part" in name for name in files):
+    sys.exit(f"Something was left behind: {files}")
 crashes = [line for line in adb("logcat", "-d", "-b", "crash").splitlines() if APP in line]
 if crashes:
     sys.exit("It crashed:\n" + adb("logcat", "-d", "-b", "crash"))

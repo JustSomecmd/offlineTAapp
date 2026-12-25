@@ -10,7 +10,12 @@ import kotlinx.serialization.json.Json
 
 /** A playlist made in the app. [name] is null for Watch later, which is called that in any language. */
 @Serializable
-data class MyPlaylist(val id: String, val name: String?, val videos: List<Video> = emptyList()) {
+data class MyPlaylist(
+    val id: String,
+    val name: String?,
+    val videos: List<Video> = emptyList(),
+    val changed: Long = 0L,
+) {
     val isLater: Boolean
         get() = id == MyPlaylists.LATER
 
@@ -18,9 +23,9 @@ data class MyPlaylist(val id: String, val name: String?, val videos: List<Video>
 }
 
 /**
- * The playlists made in the app, the one changed last first. Only kept on this phone: the export is
- * never written to. They hold what the lists show of a video, so they stay whole while its drive is
- * away.
+ * The playlists made in the app, the one changed last first. They're kept on this phone, and in the
+ * export's folder too when [Sharing] is on. They hold what the lists show of a video, so they stay
+ * whole while its drive is away.
  */
 class MyPlaylists(context: Context) {
     private val prefs = context.getSharedPreferences("playlists", Context.MODE_PRIVATE)
@@ -31,7 +36,7 @@ class MyPlaylists(context: Context) {
     val all = _all.asStateFlow()
 
     fun create(name: String, video: Video? = null) {
-        val made = MyPlaylist(UUID.randomUUID().toString(), name.trim(), listOfNotNull(video))
+        val made = MyPlaylist(UUID.randomUUID().toString(), name.trim(), listOfNotNull(video), now())
         save(listOf(made) + _all.value)
     }
 
@@ -44,7 +49,8 @@ class MyPlaylists(context: Context) {
         val known = _all.value.firstOrNull { it.id == id }
         val playlist = known ?: if (id == LATER && inside) MyPlaylist(LATER, null) else return
         val without = playlist.videos.filter { it.id != video.id }
-        val changed = playlist.copy(videos = if (inside) without + video else without)
+        val changed =
+            playlist.copy(videos = if (inside) without + video else without, changed = now())
         save(listOf(changed) + _all.value.filter { it.id != id })
     }
 
@@ -55,8 +61,16 @@ class MyPlaylists(context: Context) {
         playlist.copy(videos = first + playlist.videos.filter { it.id !in ids })
     }
 
+    /** Adds the playlists of another phone. */
+    fun takeIn(others: List<MyPlaylist>) {
+        val merged = mergePlaylists(_all.value, others)
+        if (merged != _all.value) save(merged)
+    }
+
     private fun change(id: String, action: (MyPlaylist) -> MyPlaylist) =
-        save(_all.value.map { if (it.id == id) action(it) else it })
+        save(_all.value.map { if (it.id == id) action(it).copy(changed = now()) else it })
+
+    private fun now() = System.currentTimeMillis()
 
     private fun save(playlists: List<MyPlaylist>) {
         _all.value = playlists

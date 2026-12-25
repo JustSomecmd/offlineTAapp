@@ -18,8 +18,15 @@ class MainActivity : ComponentActivity() {
 
     /** What Android itself says in the app, such as for the text field, is in Dutch too. */
     override fun attachBaseContext(base: Context) {
-        val dutch = Configuration(base.resources.configuration).apply { setLocale(Dutch) }
-        super.attachBaseContext(base.createConfigurationContext(dutch))
+        super.attachBaseContext(base)
+        // Only the language: text size, dark mode and the rest go on following the phone, for which
+        // the text size has to be unset
+        applyOverrideConfiguration(
+            Configuration().apply {
+                fontScale = 0f
+                setLocale(Dutch)
+            }
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,7 +34,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             SavedVideosTheme {
-                SavedVideosUi(app.library, app.history, app.playlists, app.playback, app.tvs)
+                SavedVideosUi(
+                    app.library,
+                    app.history,
+                    app.playlists,
+                    app.sharing,
+                    app.playback,
+                    app.tvs,
+                )
             }
         }
     }
@@ -36,11 +50,13 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // The drive may have been plugged in, or taken out, while the app was away
         if (app.library.state.value !is LibraryState.Loading) app.library.reload()
+        app.sharing.look()
     }
 
     override fun onStop() {
         super.onStop()
         app.playback.hidden()
+        app.sharing.flush()
     }
 
     /** The volume buttons change the TV's sound while it plays there. */

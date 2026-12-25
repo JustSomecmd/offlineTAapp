@@ -348,13 +348,18 @@ private fun EditList(library: Library, videos: List<Video>, id: String, mine: My
     }
 }
 
-/** The playlists made in the app, ticked where [video] is in them. */
+/**
+ * The playlists made in the app, ticked where [video] is in them. With [onWatched] it also has
+ * whether the video was watched, which is then [watched].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SaveSheet(
     video: Video,
     playlists: List<MyPlaylist>,
     mine: MyPlaylists,
+    watched: Boolean,
+    onWatched: ((Boolean) -> Unit)?,
     onDone: () -> Unit,
 ) {
     var naming by remember { mutableStateOf(false) }
@@ -368,41 +373,34 @@ fun SaveSheet(
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
-            Text(
-                text = stringResource(R.string.save_to_playlist),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Quiet(video.title, Modifier.padding(top = 4.dp, bottom = 8.dp), maxLines = 1)
+            if (onWatched != null) {
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                Tick(stringResource(R.string.watched), watched, onWatched)
+                Text(
+                    text = stringResource(R.string.save_to_playlist),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.save_to_playlist),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Quiet(video.title, Modifier.padding(top = 4.dp, bottom = 8.dp), maxLines = 1)
+            }
             val later =
                 playlists.firstOrNull { it.isLater } ?: MyPlaylist(MyPlaylists.LATER, null)
             // In a set order, as the one ticked would jump to the front under the finger
             val shown =
                 listOf(later) + playlists.filter { !it.isLater }.sortedBy { it.name?.lowercase() }
             shown.forEach { playlist ->
-                val inside = video in playlist
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .toggleable(
-                                value = inside,
-                                role = Role.Checkbox,
-                                onValueChange = { mine.set(playlist.id, video, it) },
-                            )
-                            .heightIn(min = 60.dp)
-                            .padding(horizontal = 4.dp),
-                ) {
-                    Checkbox(checked = inside, onCheckedChange = null)
-                    Text(
-                        text = nameOf(playlist),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Tick(nameOf(playlist), video in playlist) { mine.set(playlist.id, video, it) }
             }
             TextButton(
                 onClick = { naming = true },
@@ -419,6 +417,30 @@ fun SaveSheet(
             title = stringResource(R.string.new_playlist),
             onName = { mine.create(it, video) },
             onDone = { naming = false },
+        )
+    }
+}
+
+/** Something that's so or not, on a line that's easy to hit. */
+@Composable
+private fun Tick(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .toggleable(value = on, role = Role.Checkbox, onValueChange = onChange)
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 4.dp),
+    ) {
+        Checkbox(checked = on, onCheckedChange = null)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
