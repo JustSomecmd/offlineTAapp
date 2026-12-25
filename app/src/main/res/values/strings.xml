@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app is in Dutch, whatever the phone's language is -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="nl">
+    <string name="app_name">Mijn video’s</string>
+
+    <!-- Picking the folder -->
+    <string name="welcome_title">Waar staan je video’s?</string>
+    <string name="welcome_text">Kies de map waarin je video’s zijn opgeslagen. Die heet “TubeArchivist export”. Staan ze op een USB-stick? Sluit die dan eerst aan.</string>
+    <string name="pick_folder">Map kiezen</string>
+    <string name="nothing_there_title">Geen video’s gevonden</string>
+    <string name="nothing_there_text">In die map staan geen opgeslagen video’s. Zoek de map met de naam “TubeArchivist export”.</string>
+    <string name="pick_another">Andere map kiezen</string>
+    <string name="gone_title">Je video’s zijn er even niet</string>
+    <string name="gone_text">Staan ze op een USB-stick? Sluit die aan, dan verschijnen ze hier weer.</string>
+    <string name="try_again">Opnieuw proberen</string>
+    <string name="settings">Instellingen</string>
+    <string name="settings_folder">De video’s komen uit de map die je hebt gekozen. Staan ze nu ergens anders? Kies dan die map.</string>
+    <string name="close">Sluiten</string>
+
+    <!-- Browsing -->
+    <string name="continue_watching">Verder kijken</string>
+    <string name="channels">Kanalen</string>
+    <string name="search">Zoeken</string>
+    <string name="search_all">Zoeken in alle video’s</string>
+    <string name="search_channel">Zoeken in %1$s</string>
+    <string name="search_nothing">Niets gevonden</string>
+    <string name="clear">Wissen</string>
+    <string name="back">Terug</string>
+    <string name="videos">Video’s</string>
+    <string name="shorts">Shorts</string>
+    <string name="streams">Live</string>
+    <string name="playlists">Afspeellijsten</string>
+    <string name="newest">Nieuwste eerst</string>
+    <string name="oldest">Oudste eerst</string>
+    <string name="popular">Meest bekeken</string>
+    <plurals name="video_count">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s video’s</item>
+    </plurals>
+    <plurals name="views">
+        <item quantity="one">%1$s weergave</item>
+        <item quantity="other">%1$s weergaven</item>
+    </plurals>
+
+    <!-- Playlists -->
+    <string name="my_playlists">Mijn afspeellijsten</string>
+    <string name="watch_later">Later kijken</string>
+    <string name="save_to_playlist">In afspeellijst zetten</string>
+    <string name="new_playlist">Nieuwe afspeellijst</string>
+    <string name="playlist_name">Naam</string>
+    <string name="save">Opslaan</string>
+    <string name="cancel">Annuleren</string>
+    <string name="done">Klaar</string>
+    <string name="play_all">Afspelen</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="playlist_menu">Afspeellijst aanpassen</string>
+    <string name="edit_playlist">Video’s verplaatsen of weghalen</string>
+    <string name="rename_playlist">Naam veranderen</string>
+    <string name="delete_playlist">Afspeellijst verwijderen</string>
+    <string name="delete_question">“%1$s” verwijderen?</string>
+    <string name="delete_text">Alleen de afspeellijst verdwijnt. De video’s blijven bewaard.</string>
+    <string name="delete">Verwijderen</string>
+    <string name="move">Verplaatsen</string>
+    <string name="remove">Uit afspeellijst halen</string>
+    <string name="playlist_empty">Hier staat nog niets. Open een video en tik op “In afspeellijst zetten”.</string>
+
+    <!-- Watching -->
+    <string name="play">Afspelen</string>
+    <string name="pause">Pauzeren</string>
+    <string name="back_10">10 seconden terug</string>
+    <string name="forward_10">10 seconden vooruit</string>
+    <string name="fullscreen">Volledig scherm</string>
+    <string name="fullscreen_exit">Volledig scherm sluiten</string>
+    <string name="subtitles">Ondertiteling</string>
+    <string name="subtitles_off">Uit</string>
+    <string name="watch_again">Opnieuw kijken</string>
+    <string name="next_video">Volgende video</string>
+    <string name="up_next">Hierna</string>
+    <string name="uploaded">Geüpload op %1$s</string>
+    <string name="more">Meer tonen</string>
+    <string name="less">Minder tonen</string>
+    <string name="cant_play">Deze video kan niet op deze telefoon worden afgespeeld</string>
+    <string name="cant_play_tv">Deze video kan niet op %1$s worden afgespeeld</string>
+
+    <!-- The TV -->
+    <string name="play_on_tv">Op tv kijken</string>
+    <string name="playing_on_tv">Kijken op tv</string>
+    <string name="playing_on">Speelt op %1$s</string>
+    <string name="stop_on_tv">Stoppen op tv</string>
+    <string name="looking_for_tvs">Tv’s zoeken…</string>
+    <string name="tv_hint">De tv moet aanstaan en op dezelfde wifi zitten als deze telefoon.</string>
+    <string name="no_wifi">Zet wifi aan om op je tv te kijken</string>
+    <string name="wifi_settings">Wifi aanzetten</string>
+    <string name="connecting_to">Verbinden met %1$s…</string>
+    <string name="cant_connect">Verbinden met %1$s is niet gelukt. Kijk of de tv aanstaat en probeer het opnieuw.</string>
+</resources>
