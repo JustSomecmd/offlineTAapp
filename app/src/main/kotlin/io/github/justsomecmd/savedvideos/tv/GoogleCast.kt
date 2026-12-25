@@ -3,6 +3,7 @@ package io.github.justsomecmd.savedvideos.tv
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
@@ -69,6 +70,15 @@ class GoogleCast(private val context: Context, private val scope: CoroutineScope
     private var cast: CastContext? = null
     private var looking = false
     private val router by lazy { MediaRouter.getInstance(context) }
+    private val selector by lazy {
+        MediaRouteSelector.Builder()
+            .addControlCategory(
+                CastMediaControlIntent.categoryForCast(
+                    CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
+                )
+            )
+            .build()
+    }
 
     private val _tvs = MutableStateFlow<List<CastTv>>(emptyList())
     val tvs = _tvs.asStateFlow()
@@ -138,7 +148,7 @@ class GoogleCast(private val context: Context, private val scope: CoroutineScope
     }
 
     private fun look() {
-        val selector = cast?.mergedSelector ?: return
+        if (cast == null) return
         router.addCallback(selector, routes, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
         list()
     }
@@ -149,9 +159,14 @@ class GoogleCast(private val context: Context, private val scope: CoroutineScope
     }
 
     private fun castRoutes(): List<MediaRouter.RouteInfo> {
-        val selector = cast?.mergedSelector ?: return emptyList()
+        if (cast == null) return emptyList()
         return router.routes.filter {
-            it.isEnabled && !it.isDefaultOrBluetooth && it.matchesSelector(selector)
+            it.isEnabled &&
+                !it.isDefaultOrBluetooth &&
+                it.matchesSelector(selector) &&
+                // Speakers take Google Cast too, as do groups of them
+                CastDevice.getFromBundle(it.extras)
+                    ?.hasCapability(CastDevice.CAPABILITY_VIDEO_OUT) != false
         }
     }
 

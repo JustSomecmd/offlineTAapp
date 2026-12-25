@@ -76,11 +76,17 @@ class Tvs(private val context: Context, private val scope: CoroutineScope) {
                         DlnaFinder.search(forMs = 3_000) { location ->
                             if (described.add(location)) {
                                 launch {
-                                    describe(location)?.let { tv ->
-                                        found.update { all ->
-                                            all.filter { it.id != tv.id } + tv
+                                    try {
+                                        DlnaFinder.describe(location)?.let { tv ->
+                                            found.update { all ->
+                                                all.filter { it.id != tv.id } + tv
+                                            }
                                         }
-                                    } ?: described.remove(location)
+                                    } catch (e: Exception) {
+                                        Log.i(TAG, "$location can't be read: ${e.message}")
+                                        // The next time it answers, it's asked again
+                                        described.remove(location)
+                                    }
                                 }
                             }
                         }
@@ -95,14 +101,6 @@ class Tvs(private val context: Context, private val scope: CoroutineScope) {
             }
         }
     }
-
-    private fun describe(location: String): DlnaTv? =
-        try {
-            DlnaFinder.describe(location)
-        } catch (e: Exception) {
-            Log.i(TAG, "$location can't be read: ${e.message}")
-            null
-        }
 
     fun stopLooking() {
         looking?.cancel()

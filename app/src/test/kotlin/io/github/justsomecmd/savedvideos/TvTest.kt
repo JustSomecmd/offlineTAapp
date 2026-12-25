@@ -19,7 +19,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TvTest {
@@ -95,6 +97,7 @@ class TvTest {
         assertEquals("Living room <TV>", found.name)
         assertEquals("uuid:1", found.id)
         val remote = DlnaRemote(found)
+        tv.asked.clear()
 
         remote.load("http://phone/v.mp4?a&b", "video/mp4", "Cats & dogs", null)
         remote.play()
@@ -117,6 +120,22 @@ class TvTest {
     }
 
     @Test
+    fun leavesOutWhatOnlyPlaysSound() {
+        // Sonos says it plays anything over its own protocol
+        tv.plays = "http-get:*:audio/mpeg:*,x-rincon:*:*:*,http-get:*:application/ogg:*"
+        assertNull(DlnaFinder.describe(tv.location))
+        assertFalse("InstanceID" in tv.asked[0].body)
+
+        tv.plays = "http-get:*:audio/mpeg:*,http-get:*:video/mp4:DLNA.ORG_PN=AVC_MP4_MP_SD"
+        assertNotNull(DlnaFinder.describe(tv.location))
+        tv.plays = "http-get:*:*:*"
+        assertNotNull(DlnaFinder.describe(tv.location))
+        // One that doesn't say may well play video
+        tv.plays = ""
+        assertNotNull(DlnaFinder.describe(tv.location))
+    }
+
+    @Test
     fun aTvThatCanBeReachedBothWaysIsThereOnce() {
         val other = DlnaFinder.describe(tv.location)!!
         val both = Tvs.merge(listOf(CastTv("1", "Living room", here)), listOf(other))
@@ -132,6 +151,7 @@ class TvTest {
         val socket = ServerSocket(0)
         val asked: MutableList<Asked> = Collections.synchronizedList(mutableListOf())
         var refuse = false
+        var plays = "http-get:*:video/mp4:*"
         val location = "http://127.0.0.1:${socket.localPort}/description.xml"
 
         init {
@@ -174,6 +194,7 @@ class TvTest {
             val name = action.substringAfter('#')
             val values =
                 when (name) {
+                    "GetProtocolInfo" -> "<Source></Source><Sink>$plays</Sink>"
                     "GetTransportInfo" ->
                         "<CurrentTransportState>PLAYING</CurrentTransportState>"
                     "GetPositionInfo" ->
@@ -191,6 +212,8 @@ class TvTest {
             """<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device>
             <deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType>
             <friendlyName>Living room &lt;TV&gt;</friendlyName><UDN>uuid:1</UDN><serviceList>
+            <service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType>
+            <controlURL>/cm</controlURL></service>
             <service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType>
             <controlURL>/rc</controlURL></service>
             <service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>
