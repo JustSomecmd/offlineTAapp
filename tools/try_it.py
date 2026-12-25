@@ -70,6 +70,11 @@ def tap_channel(name):
     time.sleep(1.2)
 
 
+def scroll(down=True):
+    shell("input swipe 540 1700 540 700 400" if down else "input swipe 540 900 540 1900 400")
+    time.sleep(1.2)
+
+
 def back():
     shell("input keyevent BACK")
     time.sleep(1.2)
@@ -238,6 +243,7 @@ print(shell(f"cat '{FILE}'"))
 tap("Sluiten", exact=True)
 
 # Watched or not, by holding a video and on its page
+scroll()
 tap_channel("The Quiet Garden")
 hold("Planting tomatoes")
 before = json.loads(shell(f"cat '{FILE}'"))
@@ -259,6 +265,7 @@ shot("watched-page")
 back()
 wait("Bekeken", exact=True)
 back()
+scroll(down=False)
 wait("Mijn afspeellijsten")
 tap("Baking day")
 wait("Shuffle")
@@ -365,6 +372,7 @@ tap("Sluiten", exact=True)
 wait("Baking day")
 wait("Verder kijken")
 shot("back-again")
+scroll()
 tap_channel("The Quiet Garden")
 wait("Bekeken", exact=True)
 shared(lambda data: [p["playlist_name"] for p in data["playlists"]][0] == "Baking day" and seen(data))
